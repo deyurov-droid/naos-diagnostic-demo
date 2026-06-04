@@ -193,6 +193,43 @@
   .result-cta .btn{background:var(--honey); color:var(--ink)}
   .result-cta .btn:hover{background:#fff}
 
+  /* ---- 28-day plan ---- */
+  .plan-grid{display:grid; grid-template-columns:1fr 1fr; gap:18px; margin-top:30px}
+  .daypart{background:var(--paper); border:1px solid var(--line); border-radius:var(--r); padding:22px;
+    opacity:0; transform:translateY(12px); animation:rise .6s forwards}
+  .daypart h4{font-family:'Fraunces',serif; font-weight:400; font-size:22px; display:flex; align-items:center; gap:10px; margin-bottom:4px}
+  .daypart .sub{font-size:12.5px; color:var(--ink-soft); margin-bottom:18px}
+  .rstep{display:flex; gap:14px; padding:13px 0; border-top:1px solid var(--line)}
+  .rstep:first-of-type{border-top:none}
+  .rstep .n{flex:none; width:26px; height:26px; border-radius:50%; background:var(--honey-wash);
+    color:var(--honey-deep); font-size:13px; font-weight:600; display:grid; place-items:center}
+  .rstep .nm{font-weight:600; font-size:14.5px} .rstep .ds{font-size:12.5px; color:var(--ink-soft)}
+  .rstep .br{font-size:11px; letter-spacing:.12em; text-transform:uppercase; color:var(--honey-deep); margin-top:2px}
+  .track28{margin-top:30px; background:var(--paper); border:1px solid var(--line); border-radius:var(--r); padding:24px}
+  .track28 .top{display:flex; justify-content:space-between; align-items:baseline; margin-bottom:16px}
+  .track28 .top b{font-family:'Fraunces',serif; font-size:22px; font-weight:400}
+  .dots{display:grid; grid-template-columns:repeat(14,1fr); gap:7px}
+  .dots span{aspect-ratio:1; border-radius:50%; background:var(--line)}
+  .dots span.on{background:linear-gradient(135deg,var(--honey),var(--honey-deep))}
+  .dots span.today{box-shadow:0 0 0 3px var(--honey-wash); background:var(--honey-deep)}
+  .plan-extras{display:flex; gap:14px; flex-wrap:wrap; margin-top:18px}
+  .pill-toggle{display:flex; align-items:center; gap:10px; background:var(--paper); border:1px solid var(--line);
+    border-radius:100px; padding:11px 16px; font-size:13.5px}
+  .pill-toggle .sw{width:34px; height:20px; border-radius:100px; background:var(--honey-deep); position:relative}
+  .pill-toggle .sw::after{content:""; position:absolute; top:2px; right:2px; width:16px; height:16px; border-radius:50%; background:#fff}
+
+  /* ---- what's new ---- */
+  .wn-head{max-width:30ch}
+  .wn-grid{display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-top:30px}
+  .wn{background:var(--paper); border:1px solid var(--line); border-radius:var(--r); padding:24px;
+    display:flex; gap:16px; opacity:0; transform:translateY(12px); animation:rise .6s forwards}
+  .wn .num{flex:none; font-family:'Fraunces',serif; font-size:30px; color:var(--honey-deep); line-height:1}
+  .wn h5{font-size:16px; font-weight:600; margin-bottom:6px}
+  .wn p{font-size:13.5px; color:var(--ink-soft)}
+  .wn-note{margin-top:26px; padding:20px 24px; background:var(--honey-wash); border-radius:var(--r);
+    font-size:14.5px; color:var(--ink)}
+  @media (max-width:760px){ .plan-grid,.wn-grid{grid-template-columns:1fr} .dots{grid-template-columns:repeat(7,1fr)} }
+
   footer{padding:22px clamp(20px,5vw,56px); border-top:1px solid var(--line);
     display:flex; justify-content:space-between; gap:16px; flex-wrap:wrap;
     font-size:12px; color:var(--ink-soft); letter-spacing:.02em}
@@ -314,7 +351,7 @@ function build(){
 }
 
 /* ---------- screens ---------- */
-const FLOW = ['welcome','skin','concern','goals','age','photo','analysis','result'];
+const FLOW = ['welcome','skin','concern','goals','age','photo','analysis','result','plan','whatsnew'];
 const QSTEPS = ['skin','concern','goals','age','photo'];
 
 function go(id){ render(id); }
@@ -407,6 +444,8 @@ function render(id){
   }
   else if(id==='analysis'){ return renderAnalysis(); }
   else if(id==='result'){ return renderResult(); }
+  else if(id==='plan'){ return renderPlan(); }
+  else if(id==='whatsnew'){ return renderWhatsNew(); }
 
   stage.className='stage screen-enter'; stage.innerHTML=html;
   attach(id);
@@ -505,10 +544,80 @@ function renderResult(){
       <span class="tiny">Демо · следующий модуль воронки — «План ухода» (Гипотеза 2)</span>
     </div>`;
   document.getElementById('restart').onclick=()=>{ Object.assign(state,{skin:null,concerns:[],goals:[],age:null,photo:false}); go('welcome'); };
-  document.getElementById('toplan').onclick=()=>{
-    const cta=document.querySelector('.result-cta');
-    cta.innerHTML='<div style="text-align:center;width:100%"><h3>Модуль «План ухода» — следующий артефакт</h3><p style="margin:10px auto 0">В полной версии отсюда открывается персональный routine на 28 дней. Это Гипотеза 2 из досье NAOS.</p></div>';
-  };
+  document.getElementById('toplan').onclick=()=>go('plan');
+}
+
+function renderPlan(){
+  const r = build();
+  const treatName = r.cards[1].prod;
+  const activeName = r.cards[2].prod;
+  const cleanseName = r.cards[0].prod;
+  const lastName = r.cards[3].prod;
+  const morning = [
+    {n:1,nm:'Очищение',ds:'Мягко подготовить кожу',br:r.cards[0].brand,p:cleanseName},
+    {n:2,nm:'Уход',ds:'Основной крем/сыворотка дня',br:r.cards[1].brand,p:treatName},
+    {n:3,nm:'Защита',ds:'SPF — обязательный финал утра',br:'Bioderma',p:'Photoderm · SPF'},
+  ];
+  const evening = [
+    {n:1,nm:'Очищение',ds:'Снять загрязнения и макияж',br:r.cards[0].brand,p:cleanseName},
+    {n:2,nm:'Актив',ds:'Таргетный моноактив',br:'Etat Pur',p:activeName},
+    {n:3,nm:'Восстановление',ds:'Ночной уход',br:r.cards[1].brand,p:treatName},
+  ];
+  const row = s=>`<div class="rstep"><span class="n">${s.n}</span><div><div class="nm">${s.nm}</div>
+    <div class="br">${s.br}</div><div class="ds">${s.p}</div></div></div>`;
+  let dots=''; for(let i=0;i<28;i++){ dots+=`<span class="${i===0?'on today':(i<1?'on':'')}"></span>`; }
+  stage.className='stage screen-enter';
+  stage.innerHTML = `
+    <div class="eyebrow">Твой план · продолжение подбора</div>
+    <h2 class="q-head">Ритуал ухода на 28 дней</h2>
+    <p class="lede" style="margin-top:14px">Подбор — это начало. Дальше важно пользоваться правильно и регулярно: бренд обещает видимый результат за 28 дней. Мы ведём тебя весь курс.</p>
+    <div class="plan-grid">
+      <div class="daypart"><h4>☀️ Утро</h4><div class="sub">3 шага · ~3 минуты</div>${morning.map(row).join('')}</div>
+      <div class="daypart" style="animation-delay:90ms"><h4>🌙 Вечер</h4><div class="sub">3 шага · ~4 минуты</div>${evening.map(row).join('')}</div>
+    </div>
+    <div class="track28">
+      <div class="top"><b>Прогресс курса</b><span class="tiny">День 1 из 28</span></div>
+      <div class="dots">${dots}</div>
+      <div class="plan-extras">
+        <div class="pill-toggle"><span class="sw"></span> Напоминания утро / вечер</div>
+        <div class="pill-toggle"><span class="sw"></span> Докупка перед окончанием средств</div>
+        <div class="pill-toggle">📈 Фото-сравнение «до / после» на 28-й день</div>
+      </div>
+    </div>
+    <div class="result-cta" style="margin-top:34px">
+      <div><h3>Видишь разницу?</h3><p>Это то, чего нет в обычном тесте-подборе: путь клиента не заканчивается списком средств — он продолжается 28 дней и возвращает к покупкам.</p></div>
+      <button class="btn" id="townew">Что мы добавили ${ARR}</button>
+    </div>
+    <div class="nav-row" style="margin-top:24px">
+      <button class="link-btn" data-go="result">← к результату</button>
+      <span class="tiny">Демо · модуль «План ухода» (удержание после подбора)</span>
+    </div>`;
+  document.getElementById('townew').onclick=()=>go('whatsnew');
+  stage.querySelectorAll('[data-go]').forEach(b=> b.onclick=()=>go(b.dataset.go));
+}
+
+function renderWhatsNew(){
+  const items = [
+    {n:'01',h:'Визуальный AI-анализ по фото',p:'Не только анкета: алгоритм оценивает зоны жирности, обезвоженности и неровности тона — точнее и нагляднее опросника.'},
+    {n:'02',h:'Мгновенный персональный профиль',p:'Понятный результат с «индексом комфорта кожи» и приоритетами — клиент сразу видит ценность, а не просто список товаров.'},
+    {n:'03',h:'План ухода на 28 дней',p:'Главное отличие: подбор превращается в курс с трекингом, напоминаниями и докупкой. Удержание и повторные покупки после первого подбора.'},
+    {n:'04',h:'В вашей айдентике и на вашем стеке',p:'Модуль ложится в дизайн NAOS и фронт на Next.js — без замены платформы и без нагрузки на текущую команду.'},
+  ];
+  stage.className='stage screen-enter';
+  stage.innerHTML = `
+    <div class="eyebrow">Что добавляет этот сервис</div>
+    <h2 class="wn-head">Эволюция вашего диагностика, а не замена</h2>
+    <div class="wn-grid">
+      ${items.map((it,i)=>`<div class="wn" style="animation-delay:${i*80}ms"><div class="num">${it.n}</div>
+        <div><h5>${it.h}</h5><p>${it.p}</p></div></div>`).join('')}
+    </div>
+    <div class="wn-note">Ваш тест-подбор отлично закрывает «что купить». Мы достраиваем «как пользоваться и почему вернуться» — превращаем разовый подбор в путь клиента и канал удержания.</div>
+    <div class="nav-row" style="margin-top:30px">
+      <button class="link-btn" data-go="plan">← к плану ухода</button>
+      <button class="btn" id="restart2">↺ пройти заново</button>
+    </div>`;
+  document.getElementById('restart2').onclick=()=>{ Object.assign(state,{skin:null,concerns:[],goals:[],age:null,photo:false}); go('welcome'); };
+  stage.querySelectorAll('[data-go]').forEach(b=> b.onclick=()=>go(b.dataset.go));
 }
 
 render('welcome');
