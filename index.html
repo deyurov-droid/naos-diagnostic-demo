@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>NAOS · Диагностика кожи — прототип Atwinta</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..600;1,9..144,300..500&family=Hanken+Grotesk:wght@300..700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --cream:#FBF7EF; --paper:#FFFFFF; --ink:#1B1916; --ink-soft:#6A6358;
+    --honey:#E9B949; --honey-deep:#C28A22; --honey-wash:#FBEFCF;
+    --sage:#6E7A57; --line:#E9E1D2; --shadow:28px 28px 60px rgba(40,34,20,.10);
+    --r:18px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    font-family:'Hanken Grotesk',system-ui,sans-serif;
+    background:var(--cream); color:var(--ink);
+    -webkit-font-smoothing:antialiased; line-height:1.5;
+    overflow-x:hidden;
+  }
+  body::before{ /* grain + warm glow atmosphere */
+    content:""; position:fixed; inset:0; z-index:0; pointer-events:none;
+    background:
+      radial-gradient(60% 50% at 78% 8%, rgba(233,185,73,.20), transparent 60%),
+      radial-gradient(50% 45% at 12% 92%, rgba(110,122,87,.10), transparent 60%);
+  }
+  .wrap{position:relative; z-index:1; min-height:100%; display:flex; flex-direction:column}
+  /* ---- top bar ---- */
+  header{
+    display:flex; align-items:center; justify-content:space-between;
+    padding:22px clamp(20px,5vw,56px);
+  }
+  .brand{display:flex; align-items:center; gap:13px}
+  .brand .mark{width:34px; height:34px; display:block}
+  .brand .name{font-weight:600; letter-spacing:.32em; font-size:15px}
+  .brand .name span{font-weight:300; letter-spacing:.18em; color:var(--ink-soft)}
+  .demo-tag{
+    font-size:11px; letter-spacing:.12em; text-transform:uppercase;
+    color:var(--ink-soft); border:1px solid var(--line); border-radius:100px;
+    padding:6px 12px; background:rgba(255,255,255,.5);
+  }
+  /* ---- stage ---- */
+  main{flex:1; display:flex; align-items:center; justify-content:center;
+    padding:clamp(12px,3vw,40px) clamp(20px,5vw,56px) 48px;}
+  .stage{width:100%; max-width:980px}
+  /* progress */
+  .progress{display:flex; align-items:center; gap:14px; margin-bottom:34px;
+    opacity:0; animation:fade .6s .05s forwards}
+  .progress .track{flex:1; height:3px; background:var(--line); border-radius:99px; overflow:hidden}
+  .progress .fill{height:100%; background:linear-gradient(90deg,var(--honey),var(--honey-deep));
+    border-radius:99px; transition:width .6s cubic-bezier(.4,0,.1,1)}
+  .progress .lbl{font-size:12.5px; letter-spacing:.14em; text-transform:uppercase; color:var(--ink-soft)}
+
+  .eyebrow{font-size:12.5px; letter-spacing:.26em; text-transform:uppercase;
+    color:var(--honey-deep); margin-bottom:18px; display:flex; align-items:center; gap:10px}
+  .eyebrow::before{content:""; width:26px; height:1px; background:var(--honey-deep); display:inline-block}
+
+  h1,h2{font-family:'Fraunces',Georgia,serif; font-weight:400; letter-spacing:-.01em; line-height:1.04}
+  h1{font-size:clamp(40px,7vw,76px)}
+  h1 em{font-style:italic; color:var(--honey-deep)}
+  h2{font-size:clamp(28px,4.4vw,46px)}
+  .lede{font-size:clamp(16px,2vw,19px); color:var(--ink-soft); max-width:46ch; margin-top:22px}
+
+  /* welcome layout */
+  .welcome{display:grid; grid-template-columns:1.15fr .85fr; gap:48px; align-items:center}
+  .welcome .copy{opacity:0; animation:rise .8s .1s forwards}
+  .welcome .meta{display:flex; gap:34px; margin-top:38px; flex-wrap:wrap}
+  .welcome .meta div{}
+  .welcome .meta b{font-family:'Fraunces',serif; font-size:30px; font-weight:400; display:block}
+  .welcome .meta small{font-size:12.5px; letter-spacing:.1em; text-transform:uppercase; color:var(--ink-soft)}
+  .orb-wrap{position:relative; display:flex; justify-content:center; align-items:center;
+    opacity:0; animation:fade 1s .3s forwards}
+  .orb{width:min(360px,80%); aspect-ratio:1; border-radius:50%;
+    background:radial-gradient(circle at 38% 32%, #FFF6DF, var(--honey) 58%, var(--honey-deep));
+    box-shadow:var(--shadow), inset -16px -20px 50px rgba(160,110,20,.35), inset 14px 16px 40px rgba(255,255,255,.6);
+    position:relative; animation:float 7s ease-in-out infinite}
+  .orb::after{content:""; position:absolute; inset:-6%; border-radius:50%;
+    border:1px solid rgba(194,138,34,.30)}
+  .orb .petal-spin{position:absolute; inset:0; display:grid; place-items:center; animation:spin 26s linear infinite}
+
+  /* buttons */
+  .btn{
+    font-family:inherit; font-size:15px; font-weight:500; letter-spacing:.02em;
+    border:none; cursor:pointer; border-radius:100px; padding:17px 34px;
+    background:var(--ink); color:var(--cream); display:inline-flex; align-items:center; gap:12px;
+    transition:transform .25s, box-shadow .25s, background .25s;
+  }
+  .btn:hover{transform:translateY(-2px); box-shadow:0 14px 30px rgba(27,25,22,.22)}
+  .btn .arr{transition:transform .25s} .btn:hover .arr{transform:translateX(4px)}
+  .btn.ghost{background:transparent; color:var(--ink); border:1px solid var(--line)}
+  .btn.ghost:hover{background:var(--paper); box-shadow:none}
+  .btn.honey{background:var(--honey-deep)}
+  .btn[disabled]{opacity:.35; cursor:not-allowed; transform:none; box-shadow:none}
+  .cta-row{display:flex; gap:14px; align-items:center; margin-top:40px; flex-wrap:wrap}
+  .tiny{font-size:13px; color:var(--ink-soft)}
+
+  /* options */
+  .q-head{max-width:40ch}
+  .options{display:grid; gap:14px; margin-top:34px}
+  .options.cols-2{grid-template-columns:repeat(2,1fr)}
+  .options.cols-3{grid-template-columns:repeat(3,1fr)}
+  .opt{
+    text-align:left; background:var(--paper); border:1px solid var(--line); border-radius:var(--r);
+    padding:20px 22px; cursor:pointer; font-family:inherit; color:var(--ink);
+    display:flex; align-items:flex-start; gap:16px; transition:.22s;
+    opacity:0; transform:translateY(10px); animation:rise .55s forwards;
+  }
+  .opt:hover{border-color:var(--honey); transform:translateY(-2px); box-shadow:0 10px 24px rgba(40,34,20,.07)}
+  .opt.sel{border-color:var(--honey-deep); background:var(--honey-wash); box-shadow:0 8px 22px rgba(201,146,42,.14)}
+  .opt .ic{flex:none; width:42px; height:42px; border-radius:12px; display:grid; place-items:center;
+    background:var(--cream); border:1px solid var(--line); font-size:21px}
+  .opt.sel .ic{background:#fff; border-color:var(--honey)}
+  .opt .ttl{font-weight:600; font-size:16px; display:block}
+  .opt .sub{font-size:13.5px; color:var(--ink-soft); margin-top:3px; display:block}
+  .opt .tick{margin-left:auto; align-self:center; width:22px; height:22px; border-radius:50%;
+    border:1.5px solid var(--line); display:grid; place-items:center; flex:none; transition:.2s}
+  .opt.sel .tick{background:var(--honey-deep); border-color:var(--honey-deep)}
+  .opt .tick svg{opacity:0; transition:.2s} .opt.sel .tick svg{opacity:1}
+
+  .nav-row{display:flex; justify-content:space-between; align-items:center; margin-top:36px}
+  .link-btn{background:none;border:none;font-family:inherit;font-size:14px;color:var(--ink-soft);
+    cursor:pointer; display:inline-flex; align-items:center; gap:8px; padding:8px 0}
+  .link-btn:hover{color:var(--ink)}
+  .multi-hint{font-size:13px; color:var(--ink-soft); margin-top:14px}
+
+  /* photo step */
+  .photo-box{margin-top:30px; border:1.5px dashed var(--line); border-radius:24px; background:var(--paper);
+    padding:46px; text-align:center; transition:.25s; cursor:pointer}
+  .photo-box:hover{border-color:var(--honey); background:#fff}
+  .photo-box .pic{width:70px;height:70px;margin:0 auto 18px;border-radius:50%;
+    background:var(--honey-wash); display:grid; place-items:center; font-size:30px}
+
+  /* analysis */
+  .analysis{text-align:center; max-width:620px; margin:0 auto}
+  .scanner{width:200px; height:200px; margin:10px auto 34px; position:relative}
+  .scanner .ring{position:absolute; inset:0; border-radius:50%; border:1px solid var(--line)}
+  .scanner .ring.r2{inset:22px; border-color:rgba(201,146,42,.3)}
+  .scanner .ring.r3{inset:44px; border-color:rgba(201,146,42,.5)}
+  .scanner .core{position:absolute; inset:66px; border-radius:50%;
+    background:radial-gradient(circle at 38% 32%,#FFF6DF,var(--honey) 60%,var(--honey-deep));
+    animation:pulse 1.6s ease-in-out infinite}
+  .scanner .sweep{position:absolute; inset:0; border-radius:50%;
+    background:conic-gradient(from 0deg, transparent 0 78%, rgba(201,146,42,.45) 92%, transparent 100%);
+    animation:spin 1.5s linear infinite; mask:radial-gradient(circle, transparent 30%, #000 31%)}
+  .steps-log{margin-top:8px; min-height:26px; font-size:15px; color:var(--ink-soft); letter-spacing:.01em}
+  .steps-log b{color:var(--ink); font-weight:600}
+
+  /* result */
+  .result-head{display:grid; grid-template-columns:1fr auto; gap:30px; align-items:end;
+    padding-bottom:30px; border-bottom:1px solid var(--line)}
+  .badge-skin{font-family:'Fraunces',serif; font-size:clamp(30px,4.4vw,50px); line-height:1.05}
+  .badge-skin span{color:var(--honey-deep); font-style:italic}
+  .chips{display:flex; gap:10px; flex-wrap:wrap; margin-top:18px}
+  .chip{font-size:13px; padding:8px 15px; border-radius:100px; background:var(--paper);
+    border:1px solid var(--line); color:var(--ink-soft)}
+  .chip b{color:var(--ink)}
+  .score{text-align:right}
+  .score .ring-num{font-family:'Fraunces',serif; font-size:58px; line-height:1; color:var(--honey-deep)}
+  .score small{font-size:12px; letter-spacing:.12em; text-transform:uppercase; color:var(--ink-soft)}
+
+  .routine-title{margin:38px 0 6px; font-family:'Fraunces',serif; font-size:26px}
+  .routine-sub{font-size:14px;color:var(--ink-soft); margin-bottom:24px}
+  .cards{display:grid; grid-template-columns:repeat(auto-fill,minmax(210px,1fr)); gap:18px}
+  .card{background:var(--paper); border:1px solid var(--line); border-radius:var(--r); overflow:hidden;
+    display:flex; flex-direction:column; opacity:0; transform:translateY(12px); animation:rise .6s forwards}
+  .card .visual{height:120px; position:relative; display:grid; place-items:center;
+    background:linear-gradient(135deg,var(--honey-wash),#fff)}
+  .card .visual .bottle{width:34px; height:74px; border-radius:8px 8px 10px 10px;
+    background:linear-gradient(180deg,#fff,#F1E8D4); border:1px solid var(--line);
+    position:relative; box-shadow:0 8px 18px rgba(40,34,20,.10)}
+  .card .visual .bottle::before{content:""; position:absolute; top:-9px; left:50%; transform:translateX(-50%);
+    width:16px; height:11px; background:var(--honey-deep); border-radius:3px}
+  .card .visual .bottle::after{content:""; position:absolute; bottom:12px; left:6px; right:6px; height:20px;
+    background:var(--honey-wash); border-radius:3px}
+  .card .step-tag{position:absolute; top:12px; left:12px; font-size:11px; letter-spacing:.1em;
+    text-transform:uppercase; background:rgba(27,25,22,.86); color:var(--cream); padding:5px 10px; border-radius:100px}
+  .card .body{padding:16px 17px 19px; display:flex; flex-direction:column; gap:6px; flex:1}
+  .card .brand-line{font-size:11.5px; letter-spacing:.16em; text-transform:uppercase; color:var(--honey-deep)}
+  .card .prod{font-weight:600; font-size:15.5px; line-height:1.25}
+  .card .why{font-size:13px; color:var(--ink-soft); margin-top:2px; flex:1}
+  .card .add{margin-top:10px; font-size:13.5px; font-weight:500; color:var(--ink); background:var(--cream);
+    border:1px solid var(--line); border-radius:100px; padding:10px; text-align:center; cursor:pointer; transition:.2s}
+  .card .add:hover{background:var(--ink); color:var(--cream)}
+
+  .result-cta{margin-top:40px; background:var(--ink); color:var(--cream); border-radius:24px;
+    padding:34px clamp(24px,4vw,44px); display:grid; grid-template-columns:1fr auto; gap:26px; align-items:center}
+  .result-cta h3{font-family:'Fraunces',serif; font-weight:400; font-size:clamp(22px,3vw,30px); line-height:1.1}
+  .result-cta p{color:rgba(251,247,239,.7); font-size:14.5px; margin-top:10px; max-width:48ch}
+  .result-cta .btn{background:var(--honey); color:var(--ink)}
+  .result-cta .btn:hover{background:#fff}
+
+  footer{padding:22px clamp(20px,5vw,56px); border-top:1px solid var(--line);
+    display:flex; justify-content:space-between; gap:16px; flex-wrap:wrap;
+    font-size:12px; color:var(--ink-soft); letter-spacing:.02em}
+  footer b{color:var(--ink); font-weight:600}
+
+  /* animations */
+  @keyframes fade{to{opacity:1}}
+  @keyframes rise{to{opacity:1; transform:none}}
+  @keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-14px)}}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  @keyframes pulse{0%,100%{transform:scale(1);opacity:.92}50%{transform:scale(1.08);opacity:1}}
+  .screen-enter{animation:screenIn .55s cubic-bezier(.4,0,.1,1)}
+  @keyframes screenIn{from{opacity:0; transform:translateY(14px)}to{opacity:1; transform:none}}
+
+  @media (max-width:760px){
+    .welcome{grid-template-columns:1fr; gap:28px} .orb-wrap{order:-1}
+    .options.cols-2,.options.cols-3{grid-template-columns:1fr}
+    .result-head{grid-template-columns:1fr} .score{text-align:left}
+    .result-cta{grid-template-columns:1fr}
+  }
+  @media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important; transition-duration:.01ms!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <svg class="mark" viewBox="0 0 100 100" aria-hidden="true">
+        <defs><radialGradient id="pg" cx="40%" cy="35%" r="70%">
+          <stop offset="0%" stop-color="#FBE6A8"/><stop offset="60%" stop-color="#E9B949"/><stop offset="100%" stop-color="#C28A22"/>
+        </radialGradient></defs>
+        <g fill="url(#pg)">
+          <path d="M50 50 C40 32 43 14 50 9 C57 14 60 32 50 50Z"/>
+          <path d="M50 50 C40 32 43 14 50 9 C57 14 60 32 50 50Z" transform="rotate(90 50 50)"/>
+          <path d="M50 50 C40 32 43 14 50 9 C57 14 60 32 50 50Z" transform="rotate(180 50 50)"/>
+          <path d="M50 50 C40 32 43 14 50 9 C57 14 60 32 50 50Z" transform="rotate(270 50 50)"/>
+        </g>
+      </svg>
+      <div class="name">NAOS <span>diagnostic</span></div>
+    </div>
+    <div class="demo-tag">прототип · Atwinta</div>
+  </header>
+
+  <main><div class="stage" id="stage"></div></main>
+
+  <footer>
+    <span>Демо-прототип <b>Atwinta</b> для NAOS · экобиологический подбор ухода</span>
+    <span>Продукты и подбор — иллюстративные, для согласования концепции</span>
+  </footer>
+</div>
+
+<script>
+const SVG_TICK = '<svg width="11" height="11" viewBox="0 0 12 12" fill="none"><path d="M2.5 6.2l2.3 2.3 4.7-5" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const ARR = '<span class="arr">→</span>';
+
+const state = { skin:null, concerns:[], goals:[], age:null, photo:false };
+const stage = document.getElementById('stage');
+
+/* ---------- data ---------- */
+const SKIN = [
+  {v:'dry', t:'Сухая', s:'Стянутость, шелушение', ic:'🌵'},
+  {v:'normal', t:'Нормальная', s:'Комфортная, ровная', ic:'🌼'},
+  {v:'combo', t:'Комбинированная', s:'Жирность в T-зоне', ic:'🌗'},
+  {v:'oily', t:'Жирная', s:'Блеск, расширенные поры', ic:'💧'},
+  {v:'sensitive', t:'Чувствительная', s:'Реакции, покраснения', ic:'🌡️'},
+];
+const CONCERNS = [
+  {v:'acne', t:'Несовершенства и акне', ic:'🔬'},
+  {v:'dehydr', t:'Обезвоженность', ic:'💦'},
+  {v:'redness', t:'Покраснения, реактивность', ic:'🌹'},
+  {v:'pigment', t:'Пигментация, тон', ic:'🌗'},
+  {v:'aging', t:'Признаки старения', ic:'⏳'},
+  {v:'dullness', t:'Тусклость, нет сияния', ic:'✦'},
+];
+const GOALS = [
+  {v:'simple', t:'Простой уход на каждый день'},
+  {v:'result', t:'Видимый результат за 28 дней'},
+  {v:'eco', t:'Минимум активов, бережно к коже'},
+  {v:'spf', t:'Защита от солнца и города'},
+];
+const AGE = [
+  {v:'u25', t:'до 25'}, {v:'25_34', t:'25–34'}, {v:'35_44', t:'35–44'}, {v:'45p', t:'45+'},
+];
+
+/* mapping concern -> Bioderma treatment line (verified line→skin) */
+const LINE = {
+  acne:    {brand:'Bioderma', line:'Sébium', why:'Регуляция себума и работа с несовершенствами жирной кожи.'},
+  redness: {brand:'Bioderma', line:'Sensibio', why:'Снижение чувствительности и покраснений реактивной кожи.'},
+  dry:     {brand:'Bioderma', line:'Atoderm', why:'Питание и восстановление барьера сухой кожи.'},
+  dehydr:  {brand:'Bioderma', line:'Hydrabio', why:'Интенсивное увлажнение обезвоженной кожи.'},
+  pigment: {brand:'Bioderma', line:'Pigmentbio', why:'Коррекция пигментации и выравнивание тона.'},
+};
+
+function build(){
+  // determine primary concern
+  const c = state.concerns[0] || (state.skin==='sensitive'?'redness':state.skin==='dry'?'dry':state.skin==='oily'?'acne':'dehydr');
+  const cleanseV = (state.skin==='oily'||c==='acne') ? 'acne' : (state.skin==='sensitive'||c==='redness') ? 'redness' : (state.skin==='dry'||c==='dry') ? 'dry' : 'dehydr';
+  const cleanse = LINE[cleanseV];
+  const treat = LINE[c] || LINE.dehydr;
+  // Etat Pur active by concern
+  const ETAT = {acne:'Цинк глюконат', redness:'Бакучиол', pigment:'Витамин C', aging:'Гиалуроновая кислота', dehydr:'Гиалуроновая кислота', dullness:'Витамин C', dry:'Сквалан'};
+  const active = ETAT[c] || 'Гиалуроновая кислота';
+  const wantAge = state.concerns.includes('aging') || state.age==='45p' || state.age==='35_44';
+  const cards = [
+    {tag:'Шаг 1 · Очищение', brand:cleanse.brand, prod:`${cleanse.line} · Мицеллярная вода`, why:cleanse.why},
+    {tag:'Шаг 2 · Уход', brand:treat.brand, prod:`${treat.line} · Крем / сыворотка`, why:treat.why},
+    {tag:'Шаг 3 · Актив', brand:'Etat Pur', prod:`Чистый актив · ${active}`, why:`Таргетный моноактив под твою задачу, без перегруза состава.`},
+  ];
+  if(wantAge){
+    cards.push({tag:'Шаг 4 · Бустер', brand:'Institut Esthederm', prod:'Возрастной уход · Сияние', why:'Премиальный антивозрастной бустер и ровный тон.'});
+  } else {
+    cards.push({tag:'Шаг 4 · Защита', brand:'Bioderma', prod:'Photoderm · SPF', why:'Ежедневная защита от UV и городской среды.'});
+  }
+  // skin label
+  const SK = {dry:'Сухая',normal:'Нормальная',combo:'Комбинированная',oily:'Жирная',sensitive:'Чувствительная'}[state.skin] || 'Смешанная';
+  const CL = {acne:'склонная к несовершенствам',redness:'реактивная',dehydr:'обезвоженная',pigment:'с неровным тоном',aging:'с признаками возраста',dullness:'без сияния',dry:'с нарушенным барьером'}[c] || '';
+  const score = 58 + (state.concerns.length?6:12) + (state.photo?8:0) + (state.age==='u25'?10:0);
+  return {cards, skinLabel:SK, concernLabel:CL, score:Math.min(score,92)};
+}
+
+/* ---------- screens ---------- */
+const FLOW = ['welcome','skin','concern','goals','age','photo','analysis','result'];
+const QSTEPS = ['skin','concern','goals','age','photo'];
+
+function go(id){ render(id); }
+function progressBar(id){
+  const i = QSTEPS.indexOf(id); if(i<0) return '';
+  const pct = Math.round(((i)/(QSTEPS.length))*100)+10;
+  return `<div class="progress"><span class="lbl">Шаг ${i+1} / ${QSTEPS.length}</span>
+    <div class="track"><div class="fill" style="width:${pct}%"></div></div></div>`;
+}
+
+function optionList(items, key, multi){
+  const cols = items.length>4?'cols-3':(items.length>3?'cols-2':'');
+  return `<div class="options ${cols}">` + items.map((o,idx)=>{
+    const sel = multi ? state[key].includes(o.v) : state[key]===o.v;
+    return `<button class="opt ${sel?'sel':''}" style="animation-delay:${idx*55}ms" data-v="${o.v}">
+      ${o.ic?`<span class="ic">${o.ic}</span>`:''}
+      <span><span class="ttl">${o.t}</span>${o.s?`<span class="sub">${o.s}</span>`:''}</span>
+      <span class="tick">${SVG_TICK}</span></button>`;
+  }).join('') + `</div>`;
+}
+
+function render(id){
+  let html='';
+  if(id==='welcome'){
+    html = `<div class="welcome">
+      <div class="copy">
+        <div class="eyebrow">Экобиология · персональный подбор</div>
+        <h1>Узнай свою<br><em>кожу</em> заново</h1>
+        <p class="lede">Несколько вопросов и визуальный анализ — и мы соберём ритуал ухода из линеек Bioderma, Institut Esthederm и Etat Pur под твою кожу. По принципу первопричины, а не следствий.</p>
+        <div class="cta-row">
+          <button class="btn" id="start">Пройти диагностику ${ARR}</button>
+          <span class="tiny">≈ 2 минуты · бесплатно</span>
+        </div>
+        <div class="meta">
+          <div><b>47</b><small>линеек ухода</small></div>
+          <div><b>3</b><small>бренда NAOS</small></div>
+          <div><b>28</b><small>дней до результата</small></div>
+        </div>
+      </div>
+      <div class="orb-wrap"><div class="orb"><div class="petal-spin">
+        <svg width="62%" viewBox="0 0 100 100" opacity=".85"><g fill="rgba(255,255,255,.55)">
+          <path d="M50 50 C40 32 43 14 50 9 C57 14 60 32 50 50Z"/>
+          <path d="M50 50 C40 32 43 14 50 9 C57 14 60 32 50 50Z" transform="rotate(90 50 50)"/>
+          <path d="M50 50 C40 32 43 14 50 9 C57 14 60 32 50 50Z" transform="rotate(180 50 50)"/>
+          <path d="M50 50 C40 32 43 14 50 9 C57 14 60 32 50 50Z" transform="rotate(270 50 50)"/>
+        </g></svg></div></div></div>
+    </div>`;
+  }
+  else if(id==='skin'){
+    html = progressBar(id)+`<div class="eyebrow">Тип кожи</div>
+      <h2 class="q-head">Как твоя кожа чаще всего ощущается?</h2>
+      ${optionList(SKIN,'skin',false)}
+      ${navRow('welcome', !!state.skin, 'concern')}`;
+  }
+  else if(id==='concern'){
+    html = progressBar(id)+`<div class="eyebrow">Главные задачи</div>
+      <h2 class="q-head">Что хочется решить в первую очередь?</h2>
+      <div class="multi-hint">Можно выбрать несколько — первое станет приоритетом</div>
+      ${optionList(CONCERNS,'concerns',true)}
+      ${navRow('skin', state.concerns.length>0, 'goals')}`;
+  }
+  else if(id==='goals'){
+    html = progressBar(id)+`<div class="eyebrow">Формат ухода</div>
+      <h2 class="q-head">Какой подход тебе ближе?</h2>
+      ${optionList(GOALS,'goals',true)}
+      ${navRow('concern', true, 'age')}`;
+  }
+  else if(id==='age'){
+    html = progressBar(id)+`<div class="eyebrow">Возраст</div>
+      <h2 class="q-head">Сколько тебе лет?</h2>
+      <div class="multi-hint">Поможет подобрать активность формул</div>
+      ${optionList(AGE,'age',false)}
+      ${navRow('goals', !!state.age, 'photo')}`;
+  }
+  else if(id==='photo'){
+    html = progressBar(id)+`<div class="eyebrow">Визуальный AI-анализ · опционально</div>
+      <h2 class="q-head">Добавим фото для точного результата?</h2>
+      <p class="lede" style="margin-top:14px">Алгоритм оценит зоны жирности, обезвоженности и неровности тона. Фото обрабатывается на устройстве — это демо-имитация.</p>
+      <div class="photo-box" id="photo"><div class="pic">📷</div>
+        <div style="font-weight:600">Загрузить или сделать фото</div>
+        <div class="tiny" style="margin-top:6px">${state.photo?'✓ Фото добавлено (демо)':'JPG / PNG · по желанию'}</div>
+      </div>
+      <div class="nav-row">
+        <button class="link-btn" data-go="age">← назад</button>
+        <div style="display:flex;gap:12px">
+          <button class="btn ghost" id="skipphoto">Пропустить</button>
+          <button class="btn" id="analyze">Получить результат ${ARR}</button>
+        </div>
+      </div>`;
+  }
+  else if(id==='analysis'){ return renderAnalysis(); }
+  else if(id==='result'){ return renderResult(); }
+
+  stage.className='stage screen-enter'; stage.innerHTML=html;
+  attach(id);
+  // restart animation
+  void stage.offsetWidth;
+}
+
+function navRow(back, ready, next){
+  return `<div class="nav-row">
+    <button class="link-btn" data-go="${back}">← назад</button>
+    <button class="btn ${ready?'':''}" id="next" data-next="${next}" ${ready?'':'disabled'}>Далее ${ARR}</button>
+  </div>`;
+}
+
+function attach(id){
+  const start = document.getElementById('start'); if(start) start.onclick=()=>go('skin');
+  // options
+  stage.querySelectorAll('.opt').forEach(b=>{
+    b.onclick=()=>{
+      const v=b.dataset.v;
+      if(id==='skin'){ state.skin=v; }
+      else if(id==='age'){ state.age=v; }
+      else if(id==='concern'){ toggle('concerns',v); }
+      else if(id==='goals'){ toggle('goals',v); }
+      render(id);
+    };
+  });
+  stage.querySelectorAll('[data-go]').forEach(b=> b.onclick=()=>go(b.dataset.go));
+  const nx=document.getElementById('next'); if(nx) nx.onclick=()=>{ if(!nx.disabled) go(nx.dataset.next); };
+  const ph=document.getElementById('photo'); if(ph) ph.onclick=()=>{ state.photo=true; render('photo'); };
+  const sk=document.getElementById('skipphoto'); if(sk) sk.onclick=()=>{ state.photo=false; go('analysis'); };
+  const an=document.getElementById('analyze'); if(an) an.onclick=()=>go('analysis');
+}
+function toggle(key,v){ const a=state[key]; const i=a.indexOf(v); i<0?a.push(v):a.splice(i,1); }
+
+function renderAnalysis(){
+  stage.className='stage screen-enter';
+  stage.innerHTML = `<div class="analysis">
+    <div class="eyebrow" style="justify-content:center">Анализ · экобиологический алгоритм</div>
+    <div class="scanner"><div class="ring"></div><div class="ring r2"></div><div class="ring r3"></div>
+      <div class="sweep"></div><div class="core"></div></div>
+    <h2>Изучаем твою кожу</h2>
+    <div class="steps-log" id="log">Считываем профиль…</div>
+  </div>`;
+  const lines = [
+    'Считываем профиль кожи…',
+    `Тип: <b>${({dry:'сухая',normal:'нормальная',combo:'комбинированная',oily:'жирная',sensitive:'чувствительная'}[state.skin]||'смешанная')}</b>`,
+    state.photo? 'Визуальный анализ зон лица…' : 'Сопоставляем задачи и приоритеты…',
+    'Подбираем линейки 3 брендов…',
+    'Собираем ритуал ухода…'
+  ];
+  let i=0; const log=document.getElementById('log');
+  const t=setInterval(()=>{ i++; if(i<lines.length){ log.innerHTML=lines[i]; } else { clearInterval(t); go('result'); } }, 760);
+}
+
+function renderResult(){
+  const r = build();
+  stage.className='stage screen-enter';
+  const chips = [
+    state.concerns.length? `<span class="chip">приоритет: <b>${({acne:'несовершенства',dehydr:'увлажнение',redness:'покраснения',pigment:'пигментация',aging:'возраст',dullness:'сияние'}[state.concerns[0]]||'уход')}</b></span>`:'',
+    state.age? `<span class="chip">возраст: <b>${({u25:'до 25','25_34':'25–34','35_44':'35–44','45p':'45+'}[state.age])}</b></span>`:'',
+    state.photo? `<span class="chip">✓ <b>визуальный анализ</b></span>`:'',
+    `<span class="chip">подход: <b>экобиология</b></span>`
+  ].join('');
+  const cards = r.cards.map((c,idx)=>`
+    <div class="card" style="animation-delay:${idx*90}ms">
+      <div class="visual"><span class="step-tag">${c.tag}</span><div class="bottle"></div></div>
+      <div class="body">
+        <div class="brand-line">${c.brand}</div>
+        <div class="prod">${c.prod}</div>
+        <div class="why">${c.why}</div>
+        <div class="add">+ в подборку</div>
+      </div>
+    </div>`).join('');
+  stage.innerHTML = `
+    <div class="eyebrow">Твой результат</div>
+    <div class="result-head">
+      <div>
+        <div class="badge-skin">${r.skinLabel} кожа,<br><span>${r.concernLabel}</span></div>
+        <div class="chips">${chips}</div>
+      </div>
+      <div class="score"><div class="ring-num">${r.score}</div><small>индекс<br>комфорта кожи</small></div>
+    </div>
+    <div class="routine-title">Твой ритуал ухода</div>
+    <div class="routine-sub">${r.cards.length} шага из линеек Bioderma · Institut Esthederm · Etat Pur — собрано под твой профиль</div>
+    <div class="cards">${cards}</div>
+    <div class="result-cta">
+      <div>
+        <h3>Построить план на 28 дней?</h3>
+        <p>Превратим подбор в персональный routine: утро / вечер, последовательность, напоминания и трекинг прогресса.</p>
+      </div>
+      <button class="btn" id="toplan">Собрать план ухода ${ARR}</button>
+    </div>
+    <div class="nav-row" style="margin-top:24px">
+      <button class="link-btn" id="restart">↺ пройти заново</button>
+      <span class="tiny">Демо · следующий модуль воронки — «План ухода» (Гипотеза 2)</span>
+    </div>`;
+  document.getElementById('restart').onclick=()=>{ Object.assign(state,{skin:null,concerns:[],goals:[],age:null,photo:false}); go('welcome'); };
+  document.getElementById('toplan').onclick=()=>{
+    const cta=document.querySelector('.result-cta');
+    cta.innerHTML='<div style="text-align:center;width:100%"><h3>Модуль «План ухода» — следующий артефакт</h3><p style="margin:10px auto 0">В полной версии отсюда открывается персональный routine на 28 дней. Это Гипотеза 2 из досье NAOS.</p></div>';
+  };
+}
+
+render('welcome');
+</script>
+</body>
+</html>
